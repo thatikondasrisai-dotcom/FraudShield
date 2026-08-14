@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Environment — never commit real secrets
+.env
+
+# Local number store — contains reported phone numbers, should not be
+# committed (privacy) and is ephemeral on Railway anyway.
+scam-numbers.json
+
+# Logs
+*.log
+npm-debug.log*

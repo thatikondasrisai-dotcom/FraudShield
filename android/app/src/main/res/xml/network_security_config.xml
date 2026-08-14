@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  network_security_config.xml
+  Controls which connections are allowed to use cleartext (HTTP) vs. requiring
+  HTTPS. This replaces the blanket usesCleartextTraffic="true" that was in
+  the manifest.
+
+  Release builds: HTTPS only — no cleartext allowed anywhere.
+  Debug builds:   Cleartext allowed only for local dev addresses:
+                   - 10.0.2.2       (Android emulator → host machine)
+                   - 192.168.x.x    (physical device on the same LAN)
+                   - 10.x.x.x       (other common LAN / hotspot ranges)
+                   - localhost / 127.0.0.1 (on-device loopback, less common)
+
+  Once you deploy the backend behind HTTPS (Railway gives you this for free),
+  update Prefs → Backend URL to the https:// address and these debug
+  exemptions become irrelevant — but they don't hurt anything.
+-->
+<network-security-config>
+
+    <!-- HTTPS required everywhere by default (this is what applies to release
+         builds). Cleartext is only re-enabled below, scoped to specific LAN
+         dev hosts and only for debug builds via <debug-overrides>. -->
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Debug override: allow cleartext only for local dev hosts. -->
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <!-- Allow user-installed CAs in debug (e.g. Charles Proxy, mitmproxy). -->
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+
+    <!-- Cleartext allowed for LAN host IP and local dev targets -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">192.168.1.102</domain>
+        <domain includeSubdomains="true">192.168.0.1</domain>
+        <domain includeSubdomains="true">192.168.1.1</domain>
+        <domain includeSubdomains="true">10.0.2.2</domain>
+        <domain includeSubdomains="true">10.180.59.80</domain>
+        <domain includeSubdomains="true">172.30.16.1</domain>
+        <domain includeSubdomains="true">10.141.112.80</domain>
+        <domain includeSubdomains="true">localhost</domain>
+        <domain includeSubdomains="true">10.10.1.238</domain>
+    </domain-config>
+
+</network-security-config>

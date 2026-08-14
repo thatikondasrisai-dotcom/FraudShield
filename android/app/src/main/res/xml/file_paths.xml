@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Exposes only the app's private cache dir (where ApkScanner copies
+         picked APK files to) — not the whole filesystem. -->
+    <cache-path name="apk_scan_cache" path="." />
+</paths>

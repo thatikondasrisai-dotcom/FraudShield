@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fraud Shield</string>
+    <string name="paste_hint">Paste a message, or share text into Fraud Shield from WhatsApp, SMS, or email</string>
+    <string name="scan_button">Check for Scam</string>
+    <string name="scanning">Analyzing…</string>
+    <string name="report_button">Report to cybercrime.gov.in</string>
+    <string name="helpline_button">Call 1930 Helpline</string>
+    <string name="new_scan_button">Scan Another</string>
+    <string name="backend_url_hint">Backend URL (e.g. http://10.0.2.2:3000)</string>
+</resources>

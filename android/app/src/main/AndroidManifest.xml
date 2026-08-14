@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Needed to call your local/hosted backend -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- SmsScanService runs as a foreground service to stay alive in the background -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+ (API 34) requires a typed foreground service permission matching the
+         android:foregroundServiceType declared on SmsScanService ("dataSync").
+         Without this, startForeground() throws a SecurityException on API 34+ devices. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+
+
+    <!-- BootReceiver: restart SmsScanService after device reboot -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Required on Android 13+ (API 33) to actually show the scam alert
+         notifications built in AlertNotifier — without this, notifications
+         silently never appear and nothing in logcat tells you why. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Phase 2: reading notification content requires the user to grant this
+         manually in system settings; it cannot be requested via a runtime dialog. -->
+    <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Phase 3: SMS default-handler permissions -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- Required by writeToSmsProvider() to persist messages to the SMS content provider -->
+    <uses-permission android:name="android.permission.WRITE_SMS" />
+
+    <!-- Contact name lookup for the SMS thread list — optional at runtime;
+         the app falls back to showing raw numbers if this isn't granted. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
+    <!-- Installed App Audit: one of Google's most heavily restricted
+         permissions. Play Store review requires explicit justification that
+         the app's CORE functionality needs to see all installed apps — a
+         security auditor is an accepted category (alongside antivirus,
+         launchers, backup apps), but expect real scrutiny, not a rubber
+         stamp. Without this, queries only return apps that explicitly
+         declare visibility to this app (via <queries> — not useful for a
+         general audit). -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
+    <!-- APK scanner's "proceed to install" handoff: lets Fraud Shield launch
+         the system installer for a file it already scanned. The system
+         installer still requires the user's explicit confirmation — this
+         permission only lets Fraud Shield START that screen, not skip it. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Fraud Shield"
+        android:theme="@style/Theme.FraudShield"
+        android:networkSecurityConfig="@xml/network_security_config">
+        <!--
+          usesCleartextTraffic is intentionally omitted. Cleartext (HTTP) is
+          controlled per-host via res/xml/network_security_config.xml:
+            - Debug builds: cleartext allowed only for 10.0.2.2 (emulator) and
+              192.168.x.x / 10.x.x.x LAN addresses.
+            - Release builds: HTTPS required everywhere.
+          Once the backend is deployed to Railway (free HTTPS), update the
+          Backend URL in Settings to https:// and this is a non-issue entirely.
+        -->
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Share-to-scan: text shared from WhatsApp/SMS/any app -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:label="Settings" />
+
+        <activity
+            android:name=".ui.HistoryActivity"
+            android:exported="false"
+            android:label="Scan History" />
+
+        <activity
+            android:name=".sms.SmsThreadListActivity"
+            android:exported="false"
+            android:label="Messages" />
+
+        <activity
+            android:name=".sms.SmsConversationActivity"
+            android:exported="false"
+            android:label="Conversation" />
+
+        <activity
+            android:name=".security.SecurityHubActivity"
+            android:exported="false"
+            android:label="Device Security" />
+
+        <activity
+            android:name=".security.SecurityDashboardActivity"
+            android:exported="false"
+            android:label="Security Posture" />
+
+        <activity
+            android:name=".security.AppAuditActivity"
+            android:exported="false"
+            android:label="Installed App Audit" />
+
+        <activity
+            android:name=".security.ApkScanActivity"
+            android:exported="true"
+            android:label="Scan an APK">
+            <!-- Optional: lets Fraud Shield appear as a handler when opening
+                 an APK from a file manager/browser download. Not guaranteed
+                 to be offered consistently across every OEM's file manager —
+                 the in-app "Pick an APK File" button (Settings-independent,
+                 always available) is the reliable primary path; treat this
+                 intent-filter as a bonus convenience, not the tested path. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".chat.ChatActivity"
+            android:exported="false"
+            android:label="Security Chat" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- Phase 2: Notification Listener -->
+        <service
+            android:name=".listener.ScamNotificationListener"
+            android:label="Fraud Shield Scam Detection"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Phase 3: SMS default-handler components. Inactive until the app is
+             actually set as default SMS app; harmless to declare beforehand. -->
+        <receiver
+            android:name=".sms.SmsReceiver"
+            android:permission="android.permission.BROADCAST_SMS"
+            android:exported="true">
+            <!-- SMS_DELIVER fires only when this app IS the default SMS app -->
+            <intent-filter android:priority="999">
+                <action android:name="android.provider.Telephony.SMS_DELIVER" />
+            </intent-filter>
+            <!-- SMS_RECEIVED fires for ALL apps (lower priority) — fallback when not default -->
+            <intent-filter android:priority="500">
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".sms.ComposeSmsActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SENDTO" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+        </activity>
+
+        <!-- Required for SMS-default-role eligibility: Android checks for this
+             exact component (RESPOND_VIA_MESSAGE) even though this scaffold
+             doesn't implement quick-reply from the lock screen / call-reject
+             flow yet. Without it, the app may not appear as a selectable
+             candidate for the default SMS role at all. -->
+        <service
+            android:name=".sms.RespondViaMessageService"
+            android:permission="android.permission.SEND_RESPOND_VIA_MESSAGE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.RESPOND_VIA_MESSAGE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="sms" />
+                <data android:scheme="smsto" />
+                <data android:scheme="mms" />
+                <data android:scheme="mmsto" />
+            </intent-filter>
+        </service>
+
+        <!-- Also required for SMS-default-role eligibility: the system checks
+             for an MMS/WAP-push receiver even if MMS itself isn't fully
+             supported yet in this scaffold (see README — no attachments). -->
+        <receiver
+            android:name=".sms.MmsWapPushReceiver"
+            android:permission="android.permission.BROADCAST_WAP_PUSH"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.WAP_PUSH_DELIVER" />
+                <data android:mimeType="application/vnd.wap.mms-message" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Phase 4: Call Screening. Note: this only needs BIND_SCREENING_SERVICE
+             (below) — READ_CALL_LOG/READ_PHONE_STATE are NOT required because
+             Call.Details is delivered directly to onScreenCall() by the system.
+             Add those back only if you later query call history or listen for
+             call-state changes outside this callback. -->
+        <service
+            android:name=".call.ScamCallScreeningService"
+            android:permission="android.permission.BIND_SCREENING_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
+        <!--
+          SmsScanService: foreground service that keeps SmsInboxObserver alive.
+          Watches content://sms/inbox directly so scam SMS are detected even
+          when no notification bar entry is posted by the default SMS app.
+        -->
+        <service
+            android:name=".sms.SmsScanService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!--
+          BootReceiver: restarts SmsScanService after device reboot so the
+          inbox observer is active without the user needing to open the app.
+        -->
+        <receiver
+            android:name=".sms.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- Huawei / HTC fast-boot -->
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

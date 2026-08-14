@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "764046666690",
+    "project_id": "fraud-sheild",
+    "storage_bucket": "fraud-sheild.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:764046666690:android:34e7d0552e95d7645dc45b",
+        "android_client_info": {
+          "package_name": "com.fraudshield.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "764046666690-8grbjljvihelum1pli3lpbpjolnfmch1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.fraudshield.app",
+            "certificate_hash": "cf9e58b1d38dd717217b63f915e87d3b58a6b3cd"
+          }
+        },
+        {
+          "client_id": "764046666690-ivkbhc4q75jjp6bovjh46rup461gpb5b.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBOxypDOjsFvzY3VnJqYY6dcJhgQRBOqss"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "764046666690-ivkbhc4q75jjp6bovjh46rup461gpb5b.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

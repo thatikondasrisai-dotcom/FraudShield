@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#1B3A6B</color>
+    <color name="brand_primary_dark">#122747</color>
+    <color name="risk_safe">#2E7D32</color>
+    <color name="risk_low">#9E9D24</color>
+    <color name="risk_medium">#F57F17</color>
+    <color name="risk_high">#D84315</color>
+    <color name="risk_critical">#B71C1C</color>
+    <color name="background">#F5F6F8</color>
+    <color name="text_primary">#1A1A1A</color>
+    <color name="text_secondary">#5F6368</color>
+    <color name="card_background">#FFFFFF</color>
+</resources>
